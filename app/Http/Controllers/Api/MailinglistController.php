@@ -7,14 +7,21 @@ use App\Models\MailinglistSubscriber;
 use App\Actions\Mailinglist\GetSubscriptions;
 use App\Actions\Mailinglist\DeleteSubscription;
 use App\Actions\Mailinglist\CreateOrUpdateSubscriber;
+use App\Actions\Mailinglist\SyncSubscribers;
 use Illuminate\Http\Request;
 
 class MailinglistController extends Controller
 {
-  public function get($subscriberCount = FALSE)
+  public function get(SyncSubscribers $syncSubscribers, $subscriberCount = FALSE)
   {
     if ($subscriberCount)
     {
+      // Lists of all students / tutors follow the current active state
+      foreach(Mailinglist::synced()->get() as $mailinglist)
+      {
+        $syncSubscribers->execute($mailinglist);
+      }
+
       return new DataCollection(
         Mailinglist::withCount('activeSubscribers')->orderBy('order')->get()
       );

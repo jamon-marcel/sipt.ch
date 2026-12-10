@@ -4,9 +4,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Mailing;
 use App\Models\MailingQueue;
 use App\Models\MailingQueueItem;
-use App\Models\MailingList;
+use App\Models\Mailinglist;
 use App\Models\MailinglistSubscriber;
 use App\Models\MailinglistMailingQueue;
+use App\Actions\Mailinglist\SyncSubscribers;
 use Illuminate\Http\Request;
 
 class MailingQueueController extends Controller
@@ -76,7 +77,7 @@ class MailingQueueController extends Controller
     ]);
   }
 
-  public function store()
+  public function store(SyncSubscribers $syncSubscribers)
   {
     // Validate the request
     request()->validate([
@@ -101,6 +102,13 @@ class MailingQueueController extends Controller
         'mailinglist_id' => $list_id,
         'mailing_queue_id' => $mailingQueue->id,
       ]);
+
+      // Lists of all students / tutors follow the current active state
+      $mailinglist = Mailinglist::find($list_id);
+      if ($mailinglist && $mailinglist->source)
+      {
+        $syncSubscribers->execute($mailinglist);
+      }
 
       // Get subscribers from the list
       $subscribers = MailinglistSubscriber::active()->where('mailinglist_id', $list_id)->get();
